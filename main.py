@@ -1,10 +1,12 @@
 from fastapi import FastAPI
 from api.endpoints import router as book_router
+from db import engine, Base
 
-app = FastAPI(title="Library API")
+app = FastAPI()
+
+@app.on_event("startup")
+async def startup():
+    async with engine.begin() as conn:
+        await conn.run_sync(Base.metadata.create_all)
 
 app.include_router(book_router, prefix="/books", tags=["Books"])
-
-@app.get("/")
-def root():
-    return {"message": "Welcome to Library API. Go to /docs for Swagger."}
