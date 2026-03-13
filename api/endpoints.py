@@ -12,11 +12,11 @@ service = BookService()
 @router.get("/", response_model=List[Book])
 async def read_books(
     limit: int = Query(10, ge=1),
-    offset: int = Query(0, ge=0),
+    cursor: Optional[UUID] = Query(None, description="ID останньої книги для пагінації"),
     status: Optional[BookStatus] = None,
     db: AsyncSession = Depends(get_db)
 ):
-    return await service.get_books(db, limit, offset, status)
+    return await service.get_books(db, limit, cursor, status)
 
 @router.get("/{book_id}", response_model=Book)
 async def read_book(book_id: UUID, db: AsyncSession = Depends(get_db)):

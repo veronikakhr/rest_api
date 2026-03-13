@@ -5,10 +5,21 @@ from uuid import UUID
 from typing import List, Optional
 
 class BookRepository:
-    async def get_all(self, db: AsyncSession, limit: int, offset: int, status=None) -> List[BookModel]:
-        query = select(BookModel).offset(offset).limit(limit)
+    async def get_all(
+        self, 
+        db: AsyncSession, 
+        limit: int, 
+        cursor: Optional[UUID] = None, 
+        status=None
+    ) -> List[BookModel]:
+        query = select(BookModel).order_by(BookModel.id).limit(limit)
+        
+        if cursor:
+            query = query.where(BookModel.id > cursor)
+            
         if status:
             query = query.where(BookModel.status == status)
+        
         result = await db.execute(query)
         return result.scalars().all()
 

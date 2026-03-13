@@ -9,8 +9,8 @@ class BookService:
     def __init__(self):
         self.repo = BookRepository()
 
-    async def get_books(self, db: AsyncSession, limit: int, offset: int, status=None):
-        return await self.repo.get_all(db, limit, offset, status)
+    async def get_books(self, db: AsyncSession, limit: int, cursor: Optional[UUID] = None, status=None):
+        return await self.repo.get_all(db, limit, cursor, status)
 
     async def get_book(self, db: AsyncSession, book_id: UUID) -> Optional[BookModel]:
         return await self.repo.get_by_id(db, book_id)
@@ -19,4 +19,4 @@ class BookService:
         return await self.repo.add(db, book_in.model_dump())
 
     async def delete_book(self, db: AsyncSession, book_id: UUID):
-        await self.repo.delete(db, book_id)
+        return await self.repo.delete(db, book_id)
