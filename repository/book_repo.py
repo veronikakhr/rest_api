@@ -1,42 +1,27 @@
-from sqlalchemy import select, delete
-from sqlalchemy.ext.asyncio import AsyncSession
-from models.book import BookModel
-from uuid import UUID
+from motor.motor_asyncio import AsyncIOMotorDatabase
+from pydantic_mongo import PydanticObjectId
 from typing import List, Optional
 
 class BookRepository:
-    async def get_all(
-        self, 
-        db: AsyncSession, 
-        limit: int, 
-        cursor: Optional[UUID] = None, 
-        status=None
-    ) -> List[BookModel]:
-        query = select(BookModel).order_by(BookModel.id).limit(limit)
-        
-        if cursor:
-            query = query.where(BookModel.id > cursor)
-            
+    def __init__(self, db: AsyncIOMotorDatabase):
+        self.collection = db["books"]
+
+    async def get_all(self, limit: int, offset: int, status: Optional[str] = None) -> List[dict]:
+        query = {}
         if status:
-            query = query.where(BookModel.status == status)
+            query["status"] = status
         
-        result = await db.execute(query)
-        return result.scalars().all()
+        cursor = self.collection.find(query).skip(offset).limit(limit)
+        return await cursor.to_list(length=limit)
 
-    async def get_by_id(self, db: AsyncSession, book_id: UUID) -> Optional[BookModel]:
-        query = select(BookModel).where(BookModel.id == book_id)
-        result = await db.execute(query)
-        return result.scalar_one_or_none()
+    async def get_by_id(self, book_id: str) -> Optional[dict]:
+        return await self.collection.find_one({"_id": PydanticObjectId(book_id)})
 
-    async def add(self, db: AsyncSession, book_data: dict) -> BookModel:
-        new_book = BookModel(**book_data)
-        db.add(new_book)
-        await db.commit()
-        await db.refresh(new_book)
-        return new_book
+    async def add(self, book_data: dict) -> dict:
+        result = await self.collection.insert_one(book_data)
+        book_data["_id"] = result.inserted_id
+        return book_data
 
-    async def delete(self, db: AsyncSession, book_id: UUID) -> bool:
-        query = delete(BookModel).where(BookModel.id == book_id)
-        result = await db.execute(query)
-        await db.commit()
-        return result.rowcount > 0
+    async def delete(self, book_id: str) -> bool:
+        response = await self.collection.delete_one({"_id": PydanticObjectId(book_id)})
+        return response.deleted_count > 0

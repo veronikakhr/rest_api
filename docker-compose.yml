@@ -1,26 +1,26 @@
 services:
-  db:
-    image: postgres:15-alpine
-    container_name: library_db
+  mongo_db:
+    image: mongo:latest
+    container_name: library_mongo
     restart: always
     environment:
-      POSTGRES_USER: user
-      POSTGRES_PASSWORD: pass
-      POSTGRES_DB: lib_db
-    ports:
-      - "5432:5432"
+      MONGO_INITDB_ROOT_USERNAME: mongo_admin
+      MONGO_INITDB_ROOT_PASSWORD: password
+      MONGO_INITDB_DATABASE: books_db
     volumes:
-      - postgres_data:/var/lib/postgresql/data
+      - mongo_data:/data/db
+    ports:
+      - '27017:27017'
 
   app:
     build: .
-    container_name: library_app
+    container_name: library_app_mongo
     ports:
       - "8000:8000"
     environment:
-      - DATABASE_URL=postgresql+asyncpg://user:pass@db:5432/lib_db
+      - MONGO_URL=mongodb://mongo_admin:password@mongo_db:27017
     depends_on:
-      - db
+      - mongo_db
 
 volumes:
-  postgres_data:
+  mongo_data:
