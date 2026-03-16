@@ -38,5 +38,14 @@ services:
       - ./openapi.yaml:/etc/prism/openapi.yaml
     command: mock -h 0.0.0.0 /etc/prism/openapi.yaml
 
+  locust:
+    image: locustio/locust
+    container_name: library_locust
+    ports:
+      - "8089:8089"
+    volumes:
+      - ./locust:/mnt/locust
+    command: -f /mnt/locust/locustfile.py --host=http://prism:4010
+
 volumes:
   mongo_data:
