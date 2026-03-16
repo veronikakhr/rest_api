@@ -1,0 +1,269 @@
+openapi: 3.0.0
+info:
+  title: Library API
+  version: 3.0.0
+  description: API для бібліотеки з авторизацією
+
+servers:
+  - url: http://localhost:8000
+
+paths:
+  /books/:
+    get:
+      summary: Список книг
+      tags: [books]
+      parameters:
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 10
+        - name: offset
+          in: query
+          schema:
+            type: integer
+            default: 0
+      responses:
+        '200':
+          description: Список книг
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Book'
+              example:
+                - _id: "507f1f77bcf86cd799439011"
+                  title: "Тигролови"
+                  author: "Іван Багряний"
+                  year: 1944
+                  status: "наявна"
+        '429':
+          description: Забагато запитів
+          content:
+            application/json:
+              example:
+                detail: "Забагато запитів. Ліміт: 2 за хвилину."
+
+    post:
+      summary: Створити книгу
+      tags: [books]
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BookCreate'
+            example:
+              title: "Кобзар"
+              author: "Тарас Шевченко"
+              year: 1840
+              status: "наявна"
+      responses:
+        '201':
+          description: Книгу створено
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Book'
+              example:
+                _id: "507f1f77bcf86cd799439012"
+                title: "Кобзар"
+                author: "Тарас Шевченко"
+                year: 1840
+                status: "наявна"
+        '401':
+          description: Не авторизований
+          content:
+            application/json:
+              example:
+                detail: "Невалідний токен"
+        '429':
+          description: Забагато запитів
+
+  /books/{book_id}:
+    get:
+      summary: Отримати книгу за ID
+      tags: [books]
+      parameters:
+        - name: book_id
+          in: path
+          required: true
+          schema:
+            type: string
+          example: "507f1f77bcf86cd799439011"
+      responses:
+        '200':
+          description: Книга знайдена
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Book'
+              example:
+                _id: "507f1f77bcf86cd799439011"
+                title: "Тигролови"
+                author: "Іван Багряний"
+                year: 1944
+                status: "наявна"
+        '404':
+          description: Книгу не знайдено
+          content:
+            application/json:
+              example:
+                detail: "Книгу не знайдено"
+
+    delete:
+      summary: Видалити книгу
+      tags: [books]
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: book_id
+          in: path
+          required: true
+          schema:
+            type: string
+          example: "507f1f77bcf86cd799439011"
+      responses:
+        '204':
+          description: Книгу видалено
+        '401':
+          description: Не авторизований
+        '404':
+          description: Книгу не знайдено
+
+  /auth/register:
+    post:
+      summary: Реєстрація
+      tags: [auth]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UserRegister'
+            example:
+              username: "testuser"
+              email: "test@example.com"
+              password: "secret123"
+      responses:
+        '201':
+          description: Реєстрація успішна
+          content:
+            application/json:
+              example:
+                message: "Реєстрація успішна"
+        '400':
+          description: Користувач вже існує
+
+  /auth/login:
+    post:
+      summary: Логін
+      tags: [auth]
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              properties:
+                username:
+                  type: string
+                password:
+                  type: string
+      responses:
+        '200':
+          description: Токени
+          content:
+            application/json:
+              example:
+                access_token: "eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJ0ZXN0dXNlciJ9.abc"
+                refresh_token: "eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJ0ZXN0dXNlciJ9.xyz"
+                token_type: "bearer"
+        '401':
+          description: Невірний логін або пароль
+
+  /auth/refresh:
+    post:
+      summary: Оновити токен
+      tags: [auth]
+      parameters:
+        - name: refresh_token
+          in: query
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Нові токени
+          content:
+            application/json:
+              example:
+                access_token: "eyJhbGciOiJIUzI1NiJ9.new.token"
+                refresh_token: "eyJhbGciOiJIUzI1NiJ9.new.refresh"
+                token_type: "bearer"
+        '401':
+          description: Невалідний refresh токен
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  schemas:
+    Book:
+      type: object
+      properties:
+        _id:
+          type: string
+          example: "507f1f77bcf86cd799439011"
+        title:
+          type: string
+          example: "Тигролови"
+        author:
+          type: string
+          example: "Іван Багряний"
+        description:
+          type: string
+          nullable: true
+        year:
+          type: integer
+          example: 1944
+        status:
+          type: string
+          enum: [наявна, видана]
+          example: "наявна"
+
+    BookCreate:
+      type: object
+      required: [title, author, year]
+      properties:
+        title:
+          type: string
+        author:
+          type: string
+        description:
+          type: string
+          nullable: true
+        year:
+          type: integer
+        status:
+          type: string
+          enum: [наявна, видана]
+          default: "наявна"
+
+    UserRegister:
+      type: object
+      required: [username, email, password]
+      properties:
+        username:
+          type: string
+        email:
+          type: string
+          format: email
+        password:
+          type: string
