@@ -1,5 +1,5 @@
 import pytest
-from app.app import app as flask_app
+from app import app as flask_app
 from db import db
 from bson import ObjectId
 
